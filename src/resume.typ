@@ -1,5 +1,3 @@
-#import "@preview/scienceicons:0.1.0": orcid-icon
-
 #let resume(
   author: "",
   author-position: left,
@@ -8,13 +6,13 @@
   location: "",
   email: "",
   github: "",
-  linkedin: "",
   phone: "",
+  phone-mobile: "",
   personal-site: "",
-  orcid: "",
   accent-color: "#000000",
+  link-color: "#000000",
   font: "New Computer Modern",
-  paper: "us-letter",
+  paper: "a4",
   author-font-size: 20pt,
   font-size: 10pt,
   lang: "en",
@@ -26,7 +24,6 @@
 
   // Document-wide formatting, including font and margins
   set text(
-    // LaTeX style font
     font: font,
     size: font-size,
     lang: lang,
@@ -56,7 +53,7 @@
   )
 
   show link: set text(
-    fill: rgb(accent-color),
+    fill: rgb(link-color),
   )
 
   // Name will be aligned left, bold and big
@@ -91,12 +88,11 @@
         let items = (
           contact-item(pronouns),
           contact-item(phone, link-type: "tel:"),
+          contact-item(phone-mobile, link-type: "tel:"),
           contact-item(location),
           contact-item(email, link-type: "mailto:"),
           contact-item(github, link-type: "https://"),
-          contact-item(linkedin, link-type: "https://"),
           contact-item(personal-site, link-type: "https://"),
-          contact-item(orcid, prefix: [#orcid-icon(color: rgb("#AECD54"))orcid.org/], link-type: "https://orcid.org/"),
         )
         items.filter(x => x != none).join("  |  ")
       }
@@ -116,10 +112,13 @@
   bottom-left: "",
   bottom-right: "",
 ) = {
-  [
-    #top-left #h(1fr) #top-right \
-    #bottom-left #h(1fr) #bottom-right
-  ]
+  block(
+    sticky: true,
+    [
+      #top-left #h(1fr) #top-right \
+      #bottom-left #h(1fr) #bottom-right
+    ]
+  )
 }
 
 // Generic one by two component for resume
@@ -127,9 +126,12 @@
   left: "",
   right: "",
 ) = {
-  [
-    #left #h(1fr) #right
-  ]
+  block(
+    sticky: true,
+    [
+      #left #h(1fr) #right
+    ]
+  )
 }
 
 // Cannot just use normal --- ligature because ligatures are disabled for good reasons
@@ -140,7 +142,39 @@
   if start-date == "" {
     end-date
   } else {
-    start-date + " " + sym.dash.em + " " + end-date
+    start-date + " " + sym.dash.en + " " + end-date
+  }
+}
+
+#let many-dates(
+  dates: (),
+) = {
+  let ranges = if type(dates) == content {
+    let content-text(value) = {
+      if value.has("children") {
+        value.children.map(content-text).join("")
+      } else if value.has("text") {
+        value.text
+      } else if repr(value.func()) == "space" {
+        " "
+      } else if repr(value.func()) == "smartquote" {
+        "\""
+      } else {
+        ""
+      }
+    }
+
+    content-text(dates)
+      .matches(regex("start:\\s*\"([^\"]+)\"\\s*,\\s*end:\\s*\"([^\"]+)\""))
+      .map(date => dates-helper(start-date: date.captures.at(0), end-date: date.captures.at(1)))
+  } else {
+    dates.map(date => dates-helper(start-date: date.start, end-date: date.end))
+  }
+
+  if ranges.len() == 0 {
+    ""
+  } else {
+    ranges.join(", ")
   }
 }
 
@@ -228,10 +262,14 @@
 
 #let extracurriculars(
   activity: "",
+  role: "",
   dates: "",
+  location: "",
 ) = {
-  generic-one-by-two(
-    left: strong(activity),
-    right: dates,
+  generic-two-by-two(
+    top-left: strong(activity),
+    top-right: dates,
+    bottom-left: role,
+    bottom-right: emph(location),
   )
 }
